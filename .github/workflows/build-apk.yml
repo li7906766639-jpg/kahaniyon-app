@@ -43,7 +43,7 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: APK banao
-        run: flutter build apk --release --build-number=${{ github.run_number }} -Pandroid.injected.lint.abortOnError=false }}
+        run: flutter build apk --release --build-number=${{ github.run_number -Pandroid.injected.lint.abortOnError=false }}
 
       - name: APK sign karo
         env:
