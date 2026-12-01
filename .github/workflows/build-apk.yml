@@ -1,1 +1,64 @@
+name: Build APK
 
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Project files kholo (zip se)
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -o "$z"; done
+          ls
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android folder banao
+        run: flutter create --platforms=android --org com.kahaniyon --project-name kahaniyon_app .
+
+      - name: Android settings patch karo
+        run: python3 tools/patch_android.py
+
+      - name: Packages lao
+        run: flutter pub get
+
+      - name: App icon lagao
+        run: dart run flutter_launcher_icons
+
+      - name: APK banao
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: APK sign karo
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash tools/sign_apk.sh
+
+      - name: Releases me daalo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/app/outputs/flutter-apk/kahaniyon.apk \
+            --title "Kahaniyon latest APK" \
+            --notes "Auto build #${{ github.run_number }}" \
+            --target ${{ github.sha }}
