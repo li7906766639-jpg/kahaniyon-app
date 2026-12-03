@@ -2317,6 +2317,16 @@ async function welcomeReset(){
     toast(W_ERR[e.code] || ('Kuch galat ho gaya (' + (e.code || 'error') + '), dobara try karo'), 5000);
   }finally{ S.authBusy = false; render(); }
 }
+function googleNative(){
+  return new Promise((res, rej) => {
+    window.__kcGoogleResult = r => {
+      window.__kcGoogleResult = null;
+      if(r && r.ok && r.idToken) res(r.idToken);
+      else { const e = new Error((r && r.error) || 'error'); e.code = (r && r.error === 'cancel') ? 'auth/popup-closed-by-user' : 'native/' + ((r && r.error) || 'error'); rej(e); }
+    };
+    try{ window.KahaniGoogle.postMessage('signin'); }catch(e){ window.__kcGoogleResult = null; rej(e); }
+  });
+}
 async function doGoogle(){
   if(S.authBusy) return;
   if(!FB.ready){ toast('Backend abhi connect nahi hai. App poori tarah band karke dobara kholo.'); return; }
@@ -2325,10 +2335,15 @@ async function doGoogle(){
     const prov = new firebase.auth.GoogleAuthProvider();
     prov.setCustomParameters({prompt:'select_account'});
     let cred;
-    try{ cred = await FB.auth.signInWithPopup(prov); }
-    catch(e){
-      if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){ await FB.auth.signInWithRedirect(prov); return; }
-      throw e;
+    if(window.KahaniGoogle && document.documentElement.classList.contains('kc-app')){
+      const idToken = await googleNative();
+      cred = await FB.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
+    } else {
+      try{ cred = await FB.auth.signInWithPopup(prov); }
+      catch(e){
+        if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){ await FB.auth.signInWithRedirect(prov); return; }
+        throw e;
+      }
     }
     if(cred && cred.user){
       S.user = cred.user;
