@@ -4,8 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'native/k_root.dart';
-import 'native/k_state.dart';
+import 'package:kahaniyon_app/native/k_root.dart';
+import 'package:kahaniyon_app/native/k_state.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
