@@ -20,6 +20,11 @@ jobs:
           for z in *.zip; do unzip -o "$z"; done
           ls
 
+      - name: Native app ko main.dart banao
+        run: |
+          mkdir -p lib
+          cp -f main_native.dart lib/main.dart
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -68,5 +73,3 @@ jobs:
             --title "Kahaniyon latest APK" \
             --notes "Auto build #${{ github.run_number }}" \
             --target ${{ github.sha }}
-
-  
